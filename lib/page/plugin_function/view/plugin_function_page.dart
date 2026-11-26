@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zephyr/page/discover/view/discover_scheme_renderer.dart';
 import 'package:zephyr/page/plugin_function/cubit/plugin_function_cubit.dart';
 import 'package:zephyr/i18n/strings.g.dart';
+import 'package:zephyr/widgets/plugin_loading_indicator.dart';
 
 @RoutePage()
 class PluginFunctionPage extends StatelessWidget {
@@ -55,7 +56,7 @@ class _PluginFunctionView extends StatelessWidget {
       appBar: AppBar(title: Text(title)),
       body: BlocBuilder<PluginFunctionCubit, PluginFunctionState>(
         builder: (context, state) => state.loading
-            ? const Center(child: CircularProgressIndicator())
+            ? PluginLoadingIndicator(pluginId: from)
             : state.error.isNotEmpty
             ? Center(
                 child: Column(

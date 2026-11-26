@@ -255,6 +255,53 @@ class PluginHomeCubit extends Cubit<PluginHomeState> {
 
   Future<void> retry() => load();
 
+  /// 原地刷新当前插件首页（不弹新页；forceRefresh=true 时透传给插件换一批）。
+  Future<void> reloadCurrent({bool forceRefresh = false}) async {
+    final id = state.pluginId.trim();
+    if (isClosed || _loading) {
+      return;
+    }
+    if (id.isEmpty) {
+      await load();
+      return;
+    }
+    _loading = true;
+    try {
+      emit(
+        state.copyWith(
+          loading: true,
+          error: '',
+          loginPluginId: '',
+          bundle: () => null,
+          reloadSignal: state.reloadSignal + 1,
+        ),
+      );
+      try {
+        final bundle = await _loadBundle(id, forceRefresh: forceRefresh);
+        if (isClosed) {
+          return;
+        }
+        emit(
+          state.copyWith(
+            loading: false,
+            error: '',
+            loginPluginId: '',
+            bundle: () => bundle,
+            candidates: _resolveCandidates(),
+          ),
+        );
+      } catch (e) {
+        logger.e(e);
+        if (isClosed) {
+          return;
+        }
+        _emitFailure(e, fallbackPluginId: id);
+      }
+    } finally {
+      _loading = false;
+    }
+  }
+
   /// 插件被删/禁用时静默选第一项：当前选中不在候选中则视为不存在。
   /// 只管删/禁用切换，不管加载（加载由 load 内阻塞等）。
   /// 更新时 info 短暂清空但插件本身还在：不切，等 info 回来（广播会再触发）。
@@ -302,12 +349,20 @@ class PluginHomeCubit extends Cubit<PluginHomeState> {
     return _registry.state.capablePlugins(capabilityFlag);
   }
 
-  Future<PluginHomeBundle> _loadBundle(String pluginId) async {
+  Future<PluginHomeBundle> _loadBundle(
+    String pluginId, {
+    bool forceRefresh = false,
+  }) async {
     final response = await callUnifiedComicPlugin(
       pluginId: pluginId,
       fnPath: bundleFnPath,
-      core: const <String, dynamic>{},
-      extern: <String, dynamic>{'source': pluginId},
+      core: forceRefresh
+          ? const <String, dynamic>{'forceRefresh': true}
+          : const <String, dynamic>{},
+      extern: <String, dynamic>{
+        'source': pluginId,
+        if (forceRefresh) 'forceRefresh': true,
+      },
       // 登录错误由本页错误态出登录/刷新按钮，不走全局跳转。
       suppressNeedLoginEvent: true,
     );

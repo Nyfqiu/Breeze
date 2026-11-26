@@ -11,6 +11,7 @@ import 'package:zephyr/page/plugin_home/plugin_home_bundle.dart';
 import 'package:zephyr/page/plugin_home/view/plugin_home_tab_body.dart';
 import 'package:zephyr/page/plugin_home/view/plugin_selector_dialog.dart';
 import 'package:zephyr/page/search/cubit/search_cubit.dart';
+import 'package:zephyr/widgets/plugin_loading_indicator.dart';
 import 'package:zephyr/widgets/toast.dart';
 
 /// 插件通用 TabView 骨架：标题位即 TabBar（可横滑）+ 右上随 tab 切换 + 左侧图标切插件。
@@ -248,11 +249,18 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
         IconButton(
           tooltip: action['title']?.toString() ?? t.oldHome.function,
           icon: Icon(_iconForAction(action)),
-          onPressed: () => DiscoverRouter.route(
-            context,
-            action: action,
-            currentFrom: state.pluginId,
-          ),
+          onPressed: () {
+            final type = action['type']?.toString().trim() ?? '';
+            if (type == 'reloadPluginHome') {
+              _cubit.reloadCurrent(forceRefresh: true);
+              return;
+            }
+            DiscoverRouter.route(
+              context,
+              action: action,
+              currentFrom: state.pluginId,
+            );
+          },
         ),
     ];
   }
@@ -289,13 +297,14 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
       'openCloudFavorite' => Icons.cloud_outlined,
       'openWeb' => Icons.open_in_browser_outlined,
       'openComicInfo' => Icons.menu_book_outlined,
+      'reloadPluginHome' => Icons.refresh,
       _ => Icons.play_arrow_outlined,
     };
   }
 
   Widget _buildBody(BuildContext context, PluginHomeState state) {
     if (state.loading) {
-      return const Center(child: CircularProgressIndicator());
+      return PluginLoadingIndicator(pluginId: state.pluginId);
     }
     if (state.error.isNotEmpty) {
       final loginPluginId = state.loginPluginId;
@@ -359,6 +368,7 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
         pluginId: state.pluginId,
         tab: tab,
         sceneCubit: tab.scene == null ? null : _sceneCubits['${tab.id}#$index'],
+        onRefreshPage: () => _cubit.reloadCurrent(forceRefresh: true),
       );
     }
     // 多 tab：TabBarView 支持左右滑动切换，controller 与 TabBar 共用。
@@ -375,6 +385,7 @@ class _PluginHomeScaffoldState extends State<PluginHomeScaffold>
             sceneCubit: tabs[i].scene == null
                 ? null
                 : _sceneCubits['${tabs[i].id}#$i'],
+            onRefreshPage: () => _cubit.reloadCurrent(forceRefresh: true),
           ),
       ],
     );

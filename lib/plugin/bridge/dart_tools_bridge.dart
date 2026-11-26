@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:zephyr/i18n/i18n_helper.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/i18n/system_locale_service.dart';
+import 'package:zephyr/plugin/bridge/recommend_bridge.dart';
 import 'package:zephyr/service/update/check_update.dart';
 import 'package:zephyr/src/rust/api/localization.dart';
 import 'package:zephyr/src/rust/api/qjs.dart';
@@ -75,4 +76,6 @@ void registerDartTools() {
 
     return '';
   });
+
+  registerRecommendBridge(_register);
 }

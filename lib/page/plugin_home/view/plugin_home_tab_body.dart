@@ -23,11 +23,13 @@ class PluginHomeTabBody extends StatefulWidget {
     required this.pluginId,
     required this.tab,
     this.sceneCubit,
+    this.onRefreshPage,
   });
 
   final String pluginId;
   final PluginHomeTab tab;
   final ComicListCubit? sceneCubit;
+  final Future<void> Function()? onRefreshPage;
 
   @override
   State<PluginHomeTabBody> createState() => _PluginHomeTabBodyState();
@@ -49,7 +51,11 @@ class _PluginHomeTabBodyState extends State<PluginHomeTabBody>
     if (scene != null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return _PluginHomePageBody(pluginId: widget.pluginId, tab: widget.tab);
+    return _PluginHomePageBody(
+      pluginId: widget.pluginId,
+      tab: widget.tab,
+      onRefreshPage: widget.onRefreshPage,
+    );
   }
 }
 
@@ -189,26 +195,45 @@ class _PluginHomeSceneBody extends StatelessWidget {
 }
 
 class _PluginHomePageBody extends StatelessWidget {
-  const _PluginHomePageBody({required this.pluginId, required this.tab});
+  const _PluginHomePageBody({
+    required this.pluginId,
+    required this.tab,
+    this.onRefreshPage,
+  });
 
   final String pluginId;
   final PluginHomeTab tab;
+  final Future<void> Function()? onRefreshPage;
 
   @override
   Widget build(BuildContext context) {
     const renderer = DiscoverSchemeRenderer();
-    return renderer.buildPage(
+    final page = renderer.buildPage(
       context,
       from: pluginId,
       scheme: tab.pageScheme,
       data: tab.pageData,
       onReachBottom: () async {},
-      onAction: (action) =>
-          DiscoverRouter.route(context, action: action, currentFrom: pluginId),
+      onAction: (action) async {
+        if (action['type']?.toString().trim() == 'reloadPluginHome' &&
+            onRefreshPage != null) {
+          await onRefreshPage!();
+          return;
+        }
+        await DiscoverRouter.route(
+          context,
+          action: action,
+          currentFrom: pluginId,
+        );
+      },
       isLoadingMore: false,
       showLoadMoreRetry: false,
       onRetryLoadMore: () {},
     );
+    if (onRefreshPage == null) {
+      return page;
+    }
+    return RefreshIndicator(onRefresh: onRefreshPage!, child: page);
   }
 }
 
