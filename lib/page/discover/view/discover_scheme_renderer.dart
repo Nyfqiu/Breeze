@@ -8,6 +8,7 @@ import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_grid.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/comic_simplify_entry_mapper.dart';
 import 'package:zephyr/widgets/comic_simplify_entry/cover.dart';
+import 'package:zephyr/page/discover/view/recommend_rich_widgets.dart';
 import 'package:zephyr/widgets/section_header.dart';
 import 'package:zephyr/i18n/strings.g.dart';
 import 'package:zephyr/type/enum.dart';
@@ -128,6 +129,26 @@ class DiscoverSchemeRenderer {
           _resolveItems(node, data),
           title: node['title']?.toString() ?? '',
           action: asJsonMap(node['action']),
+          onAction: onAction,
+        );
+      case 'recommend-banner':
+        return RecommendBannerWidget(
+          data: asJsonMap(data[node['key']?.toString() ?? '']),
+          onAction: onAction,
+        );
+      case 'recommend-hero':
+        return RecommendHeroCardWidget(
+          item: asJsonMap(data[node['key']?.toString() ?? '']),
+          onAction: onAction,
+        );
+      case 'recommend-shelf':
+        return RecommendShelfWidget(
+          section: asJsonMap(data[node['key']?.toString() ?? '']),
+          onAction: onAction,
+        );
+      case 'recommend-feed':
+        return RecommendFeedWidget(
+          section: asJsonMap(data[node['key']?.toString() ?? '']),
           onAction: onAction,
         );
       default:

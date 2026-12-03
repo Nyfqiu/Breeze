@@ -19,7 +19,7 @@ typedef DartBridgeRegisterFn = void Function(
 final ValueNotifier<Map<String, String>> pluginLoadingHintNotifier =
     ValueNotifier<Map<String, String>>(const <String, String>{});
 
-const int _kRecommendBridgeProtocolVersion = 4;
+const int _kRecommendBridgeProtocolVersion = 5;
 const int _kDefaultHistoryLimit = 30;
 const int _kMaxHistoryLimit = 50;
 const int _kMaxBackfillPerRequest = 5;
@@ -125,6 +125,9 @@ void registerRecommendBridge(DartBridgeRegisterFn register) {
       'historySummary': true,
       'readHistoryKeys': true,
       'homeRefresh': true,
+      'richRecommendUi': true,
+      'aggregateSearch': true,
+      'silentPluginFunction': true,
       'sourceSearch': true,
       'sourceDetail': true,
       'sourceComments': true,
@@ -377,7 +380,7 @@ void registerRecommendBridge(DartBridgeRegisterFn register) {
         },
         extern: extern,
         suppressNeedLoginEvent: true,
-      ).timeout(const Duration(seconds: 7));
+      ).timeout(const Duration(seconds: 4));
 
       final searchResponse = UnifiedPluginSearchResponse.fromMap(
         response.data,

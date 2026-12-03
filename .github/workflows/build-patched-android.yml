@@ -121,7 +121,7 @@ jobs:
 
       - name: Static analyze patched bridge files
         run: |
-          fvm flutter analyze lib/plugin/bridge/dart_tools_bridge.dart lib/plugin/bridge/recommend_bridge.dart lib/widgets/plugin_loading_indicator.dart lib/page/plugin_home/cubit/plugin_home_cubit.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/plugin_home/view/plugin_home_tab_body.dart lib/page/plugin_function/view/plugin_function_page.dart
+          fvm flutter analyze lib/plugin/bridge/dart_tools_bridge.dart lib/plugin/bridge/recommend_bridge.dart lib/widgets/plugin_loading_indicator.dart lib/page/plugin_home/cubit/plugin_home_cubit.dart lib/page/plugin_home/view/plugin_home_scaffold.dart lib/page/plugin_home/view/plugin_home_tab_body.dart lib/page/plugin_function/view/plugin_function_page.dart lib/page/discover/view/recommend_rich_widgets.dart lib/page/discover/view/discover_scheme_renderer.dart lib/page/discover/service/discover_router.dart
 
       - name: Configure Fork release signing keystore
         run: |

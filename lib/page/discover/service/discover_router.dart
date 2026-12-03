@@ -1,8 +1,13 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zephyr/cubit/plugin_registry_cubit.dart';
+import 'package:zephyr/network/http/plugin/unified_comic_plugin.dart';
 import 'package:zephyr/page/comic_list/models/comic_list_scene.dart';
 import 'package:zephyr/page/search/cubit/search_cubit.dart';
 import 'package:zephyr/page/search_result/bloc/search_bloc.dart';
+import 'package:zephyr/plugin/local_comic_plugin.dart';
+import 'package:zephyr/plugin/plugin_registry_service.dart';
 import 'package:zephyr/type/enum.dart';
 import 'package:zephyr/util/json/json_value.dart';
 import 'package:zephyr/config/router/router.gr.dart';
@@ -33,6 +38,17 @@ class DiscoverRouter {
       case 'openSearch':
         await _openSearch(
           context,
+          asJsonMap(action['payload']),
+          currentFrom: currentFrom,
+        );
+      case 'openAggregateSearch':
+        await _openAggregateSearch(
+          context,
+          asJsonMap(action['payload']),
+          currentFrom: currentFrom,
+        );
+      case 'silentPluginFunction':
+        await _runSilentPluginFunction(
           asJsonMap(action['payload']),
           currentFrom: currentFrom,
         );
@@ -70,7 +86,13 @@ class DiscoverRouter {
     Map<String, dynamic> payload, {
     required String currentFrom,
   }) async {
-    final source = currentFrom.trim();
+    if (payload['aggregate'] == true) {
+      await _openAggregateSearch(context, payload, currentFrom: currentFrom);
+      return;
+    }
+
+    final payloadSource = payload['source']?.toString().trim() ?? '';
+    final source = payloadSource.isNotEmpty ? payloadSource : currentFrom.trim();
     final extern = _normalizeOpenSearchExtern(payload);
     final keywordFromPayload = payload['keyword']?.toString() ?? '';
     final keywordFromExtern = extern['keyword']?.toString() ?? '';
@@ -208,6 +230,86 @@ class DiscoverRouter {
     context.pushRoute(ComicListRoute(scene: scene, title: scene.title));
   }
 
+  static Future<void> _openAggregateSearch(
+    BuildContext context,
+    Map<String, dynamic> payload, {
+    required String currentFrom,
+  }) async {
+    final keyword =
+        (payload['keyword'] ?? asJsonMap(payload['extern'])['keyword'] ?? '')
+            .toString()
+            .trim();
+    if (keyword.isEmpty || !context.mounted) {
+      return;
+    }
+
+    final excludedSource = currentFrom.trim();
+    final registry = context.read<PluginRegistryCubit>().state;
+    final availableSources = PluginRegistryService.I
+        .sortPlugins(
+          registry.plugins.values.where(
+            (plugin) =>
+                plugin.isEnabled &&
+                !plugin.isDeleted &&
+                !isLocalComicPluginId(plugin.uuid) &&
+                plugin.uuid != excludedSource,
+          ),
+        )
+        .map((plugin) => plugin.uuid)
+        .toList();
+
+    if (availableSources.isEmpty) {
+      showErrorToast('暂无已启用的漫画源插件');
+      return;
+    }
+
+    final selected = <String, bool>{
+      for (final uuid in availableSources) uuid: true,
+    };
+    final searchStates = SearchStates.initial().copyWith(
+      from: availableSources.first,
+      searchKeyword: keyword,
+      isSearchAggregate: true,
+      aggregateSources: selected,
+    );
+
+    if (!context.mounted) {
+      return;
+    }
+    context.pushRoute(
+      SearchAggregateResultRoute(
+        searchEvent: SearchEvent().copyWith(searchStates: searchStates),
+        selectedSources: selected,
+      ),
+    );
+  }
+
+  static Future<void> _runSilentPluginFunction(
+    Map<String, dynamic> payload, {
+    required String currentFrom,
+  }) async {
+    final source = currentFrom.trim();
+    final functionId = payload['id']?.toString().trim() ?? '';
+    if (source.isEmpty || functionId.isEmpty) {
+      return;
+    }
+    try {
+      await callUnifiedComicPlugin(
+        pluginId: source,
+        fnPath: 'getFunctionPage',
+        core: <String, dynamic>{'id': functionId},
+        extern: payload,
+        suppressNeedLoginEvent: true,
+      );
+      final toastMsg = payload['toast']?.toString().trim() ?? '';
+      if (toastMsg.isNotEmpty) {
+        showSuccessToast(toastMsg);
+      }
+    } catch (_) {
+      // 静默标记失败时不弹出阻塞弹窗
+    }
+  }
+
   static Future<void> _openComicInfo(
     BuildContext context,
     Map<String, dynamic> payload, {
@@ -218,7 +320,10 @@ class DiscoverRouter {
       return;
     }
 
-    final source = currentFrom.trim();
+    final payloadSource = payload['source']?.toString().trim() ?? '';
+    final source = payloadSource.isNotEmpty
+        ? payloadSource
+        : currentFrom.trim();
     if (source.isEmpty) {
       return;
     }
